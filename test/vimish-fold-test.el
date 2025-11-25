@@ -92,4 +92,69 @@
     (vimish-fold-refold-all)
     (should (cl-reduce '(lambda (x o) (and (eq (overlay-get o 'type) 'vimish-fold--folded) x)) (vimish-fold--folds-in (point-min) (point-max)) :initial-value t))))
 
+(ert-deftest vimish-fold-vimish-fold/test-end-of-fold-simple ()
+  "Test moving to end of single fold."
+  (with-temp-buffer
+    (insert "Line 1\n")
+    (insert "Line 2\n")
+    (insert "Line 3\n")
+    (insert "Line 4\n")
+    (insert "Line 5\n")
+    ;; Create a fold from line 2 to line 4
+    (goto-char (point-min))
+    (forward-line 1)
+    (let ((fold-beg (point)))
+      (forward-line 2)
+      (vimish-fold fold-beg (point)))
+    ;; Move point to line 2 and test
+    (goto-char (point-min))
+    (forward-line 1)
+    (forward-char 2)
+    (vimish-fold-end-of-fold)
+    (should (= (line-number-at-pos) 4))))
+
+(ert-deftest vimish-fold-vimish-fold/test-end-of-fold-no-fold ()
+  "Test behavior when not inside a fold."
+  (with-temp-buffer
+    (insert "Line 1\n")
+    (insert "Line 2\n")
+    (insert "Line 3\n")
+    (insert "Line 4\n")
+    (insert "Line 5\n")
+    ;; Create a fold from line 3 to line 4
+    (goto-char (point-min))
+    (forward-line 2)
+    (let ((fold-beg (point)))
+      (forward-line 1)
+      (vimish-fold fold-beg (point)))
+    ;; Move point to line 1 (not in fold) and test
+    (goto-char (point-min))
+    (let ((initial-pos (point)))
+      (vimish-fold-end-of-fold)
+      (should (= (point) initial-pos)))))
+
+(ert-deftest vimish-fold-vimish-fold/test-end-of-fold-nested ()
+  "Test moving to end of innermost nested fold."
+  (with-temp-buffer
+    (insert "Line 1\n")
+    (insert "Line 2\n")
+    (insert "Line 3\n")
+    (insert "Line 4\n")
+    (insert "Line 5\n")
+    ;; Create a fold
+    (goto-char (point-min))
+    (forward-line 1)
+    (let ((fold-beg (point)))
+      (forward-line 2)
+      (vimish-fold fold-beg (point)))
+    ;; Manually create a second overlay to simulate nested folds
+    ;; (inner fold with smaller range)
+    (let ((inner-overlay (make-overlay 17 26 nil t nil)))
+      (overlay-put inner-overlay 'type 'vimish-fold--folded)
+      ;; Point at position covered by both overlays
+      (goto-char 18)
+      (vimish-fold-end-of-fold)
+      ;; Should move to end of inner (smaller) overlay
+      (should (= (point) 26)))))
+
 ;;; vimish-fold-test.el ends here

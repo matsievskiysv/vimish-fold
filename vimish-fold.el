@@ -520,6 +520,31 @@ This feature needs `avy' package."
       (message "No more folds before point"))))
 
 ;;;###autoload
+(defun vimish-fold-end-of-fold ()
+  "Move point to the end of the deepest fold at current position.
+
+If there are nested folds at point, this function moves to the end
+of the innermost (deepest) fold.  If point is not inside a fold,
+this function does nothing and displays a message."
+  (interactive)
+  (let* ((folds-at-point (cl-remove-if-not
+                          #'vimish-fold--vimish-overlay-p
+                          (overlays-at (point))))
+         (deepest-fold (when folds-at-point
+                         ;; Find the fold with the smallest range (innermost)
+                         (cl-reduce (lambda (fold1 fold2)
+                                      (if (< (- (overlay-end fold1)
+                                                (overlay-start fold1))
+                                             (- (overlay-end fold2)
+                                                (overlay-start fold2)))
+                                          fold1
+                                        fold2))
+                                    folds-at-point))))
+    (if deepest-fold
+        (goto-char (overlay-end deepest-fold))
+      (message "Not inside a fold"))))
+
+;;;###autoload
 (defun vimish-fold-narrow-to-fold ()
   "Narrow to fold at current position."
   (interactive)
