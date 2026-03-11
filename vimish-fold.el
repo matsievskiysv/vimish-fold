@@ -273,7 +273,7 @@ If PREFIX is not NIL, setup fringe for every line."
 
 This includes fringe bitmaps and faces."
   (overlay-put overlay 'display
-               (propertize header 'face 'vimish-fold-overlay))
+               (propertize header 'face '(vimish-fold-overlay default)))
   (overlay-put overlay 'pointer 'hand)
   (overlay-put overlay 'mouse-face 'vimish-fold-mouse-face)
   (overlay-put overlay 'help-echo "Click to unfold the text")
